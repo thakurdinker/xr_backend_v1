@@ -15,6 +15,18 @@ const requireEmailOrPhone = (value, helpers) =>
     ? value
     : helpers.message("Please provide an email or phone number");
 
+// Ad-attribution fields the website sends with each form, for the OpenAI
+// (ChatGPT Ads) Conversions API: the browser event's id (so the server event
+// is deduplicated against the Pixel's), the Pixel's `__oppref` click id and
+// `__obref` browser id cookies, and whether the visitor allowed advertising
+// cookies. All optional: older clients and direct POSTs send none of them.
+const attributionFields = {
+  eventId: Joi.string().trim().max(64).optional().empty(""),
+  oppref: Joi.string().trim().max(512).optional().empty(""),
+  obref: Joi.string().trim().max(128).optional().empty(""),
+  adConsent: Joi.boolean().optional(),
+};
+
 const submitFormValidation = Joi.object({
   firstname: Joi.string().optional().empty("").default(""),
   lastname: Joi.string().optional().empty("").default(""),
@@ -24,6 +36,7 @@ const submitFormValidation = Joi.object({
   pageUrl: Joi.string().optional().empty("").default(""),
   ipAddress: Joi.string().optional().empty("").default(""),
   budget: Joi.string().optional().empty("").default(""),
+  ...attributionFields,
 }).custom(requireEmailOrPhone);
 
 const submitBrochureDownloadFormValidation = Joi.object({
@@ -35,6 +48,7 @@ const submitBrochureDownloadFormValidation = Joi.object({
   phone: Joi.string().trim().pattern(PHONE_PATTERN).messages(phoneMessages).optional().empty("").default(""),
   projectBrochure: Joi.string().required(),
   projectName: Joi.string().required(),
+  ...attributionFields,
 });
 
 const submitMarketReportFormValidation = Joi.object({
@@ -59,11 +73,14 @@ const submitContactFormValidation = Joi.object({
   pageUrl: Joi.string().optional().empty("").default(""),
   ipAddress: Joi.string().optional().empty("").default(""),
   formId: Joi.string().optional(),
+  // The careers form shares the website's lead helper, so it sends these too.
+  ...attributionFields,
 }).custom(requireEmailOrPhone);
 
 const newsletterSubmissionValidation = Joi.object({
   email: Joi.string().email().required(),
   pageName: Joi.string().optional().empty("").default(""),
+  ...attributionFields,
 });
 
 module.exports = {

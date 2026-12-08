@@ -24,4 +24,8 @@ FRONTEND_URL=http://localhost:5173
 ZAPIER_URL=https://hooks.zapier.com/hooks/catch/XXXX/XXXX
 CRM_URL=https://api.example.com/webhooks/createLead
 N8N_FROM_SUBMIT_URL=https://n8n.example.com/webhook/XXXX
+
+# OpenAI (ChatGPT Ads) Conversions API. Leave OPENAI_CAPI_KEY unset to send nothing.
+OPENAI_CAPI_KEY=YOUR_CONVERSIONS_API_KEY
+OPENAI_PIXEL_ID=Ejst6wcPZS1nWLWpwEZAo8
 ```

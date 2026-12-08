@@ -73,8 +73,7 @@ const submitContactFormValidation = Joi.object({
   pageUrl: Joi.string().optional().empty("").default(""),
   ipAddress: Joi.string().optional().empty("").default(""),
   formId: Joi.string().optional(),
-  // The careers form shares the website's lead helper, so it sends these too.
-  ...attributionFields,
+  // No ad-attribution fields: career applications aren't ad conversions.
 }).custom(requireEmailOrPhone);
 
 const newsletterSubmissionValidation = Joi.object({

@@ -172,7 +172,6 @@ const attribution = {
 
 const everyForm = () => [
   ["/contact", submitFormValidation, { email: "a@b.com" }],
-  ["/career_contact", submitContactFormValidation, { email: "a@b.com" }],
   [
     "/brochure-download",
     submitBrochureDownloadFormValidation,
@@ -213,6 +212,13 @@ test("oversized attribution values are rejected", () => {
     assert.ok(schema.validate({ ...body, obref: "x".repeat(129) }).error, `${name} obref`);
     assert.ok(schema.validate({ ...body, adConsent: "maybe" }).error, `${name} adConsent`);
   }
+});
+
+test("/career_contact does not take the ad attribution fields", () => {
+  assert.ok(
+    submitContactFormValidation.validate({ email: "a@b.com", ...attribution }).error,
+    "career applications aren't ad conversions"
+  );
 });
 
 // ── Postmark: a failed send must not crash the process ───────────────

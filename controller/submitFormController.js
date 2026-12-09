@@ -19,7 +19,19 @@ const {
   sendNewsletterSubmitEmail,
 } = require("../utils/postmark/sendLeadSubmitEmail");
 const { sendFormSubmitDataN8N } = require("../utils/n8n/sendFormSubmitData");
+const { sendOpenAiConversion } = require("../utils/openai/sendConversion");
 const { default: axios } = require("axios");
+
+// Report a conversion to OpenAI's Conversions API once the visitor already has
+// their response. Not awaited and never throws, so it can't fail or slow a lead.
+const reportOpenAiConversion = (req, lead, event) => {
+  sendOpenAiConversion({
+    ...event,
+    lead,
+    ip: req.ip,
+    userAgent: req.get("user-agent"),
+  });
+};
 
 const ZAPIER_URL = process.env.ZAPIER_URL;
 
@@ -67,6 +79,10 @@ module.exports.submitContactForm = catchAsync(async (req, res) => {
     sendLeadSubmitEmail(value);
     await sendFormSubmitDataN8N(value);
     res.status(201).json({ message: "Form submitted successfully" });
+    reportOpenAiConversion(req, value, {
+      type: "lead_created",
+      data: { type: "customer_action" },
+    });
   } catch (err) {
     res.status(500).json({ error: "An error occurred while saving the form" });
   } finally {
@@ -151,6 +167,11 @@ module.exports.brochureDownloadSubmission = catchAsync(async (req, res) => {
     res.status(201).json({
       message: "Form submitted successfully",
       brochureLink: brochureLink?.data?.data[0]?.project_brochure?.url || "",
+    });
+    reportOpenAiConversion(req, value, {
+      type: "custom",
+      customEventName: "brochure_downloaded",
+      data: { type: "custom" },
     });
   } catch (err) {
     console.log(err);
@@ -251,7 +272,13 @@ module.exports.newsletterSubmission = catchAsync(async (req, res) => {
 
     if (response.ok) {
       sendNewsletterSubmitEmail(value.email);
-      return res.status(201).json({ message: "Subscription successful" });
+      res.status(201).json({ message: "Subscription successful" });
+      // The newsletter forms send their page URL as `pageName`.
+      reportOpenAiConversion(req, { ...value, pageUrl: value.pageName }, {
+        type: "registration_completed",
+        data: { type: "customer_action" },
+      });
+      return;
     } else {
       return res.status(400).json({ error: "Subscription failed. Try again." });
     }

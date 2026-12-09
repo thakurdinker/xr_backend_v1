@@ -79,6 +79,8 @@ Required variables and usage:
 - `ZAPIER_URL` — Zapier webhook endpoint
 - `CRM_URL` — CRM webhook endpoint
 - `N8N_FROM_SUBMIT_URL` — n8n webhook endpoint
+- `OPENAI_CAPI_KEY` — OpenAI (ChatGPT Ads) Conversions API key, from Ads Manager → Conversions. Unset = no conversions are sent.
+- `OPENAI_PIXEL_ID` — OpenAI Pixel ID the conversions are reported to (defaults to the site's Pixel, `Ejst6wcPZS1nWLWpwEZAo8`)
 
 ## 6. Running the Service
 

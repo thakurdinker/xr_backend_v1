@@ -19,6 +19,7 @@ const {
   submitContactFormValidation,
   submitBrochureDownloadFormValidation,
   submitMarketReportFormValidation,
+  newsletterSubmissionValidation,
 } = require("../schemaValidation/submitForm");
 
 const message = (result) => result.error?.details[0].message;
@@ -157,6 +158,66 @@ test("/career_contact still needs an email or a phone, and a sane phone", () => 
   assert.equal(
     message(submitContactFormValidation.validate({ ...career, email: "a@b.com", phone: "abc" })),
     "phone must be a valid phone number"
+  );
+});
+
+// ── ad-attribution fields (OpenAI Conversions API) ───────────────────
+
+const attribution = {
+  eventId: "5b0c4f1e-6c1a-4d8e-9a57-0e4d2b8c9f10",
+  oppref: "opp_abc123",
+  obref: "ob_456",
+  adConsent: true,
+};
+
+const everyForm = () => [
+  ["/contact", submitFormValidation, { email: "a@b.com" }],
+  [
+    "/brochure-download",
+    submitBrochureDownloadFormValidation,
+    { email: "a@b.com", projectBrochure: "abc", projectName: "Some Project" },
+  ],
+  ["/newsletter", newsletterSubmissionValidation, { email: "a@b.com" }],
+];
+
+test("every website form accepts the attribution fields and keeps them", () => {
+  for (const [name, schema, body] of everyForm()) {
+    const { error, value } = schema.validate({ ...body, ...attribution });
+    assert.equal(error, undefined, name);
+    for (const [key, expected] of Object.entries(attribution)) {
+      assert.equal(value[key], expected, `${name} ${key}`);
+    }
+  }
+});
+
+test("the attribution fields stay optional, and blank ones are dropped", () => {
+  for (const [name, schema, body] of everyForm()) {
+    assert.equal(schema.validate(body).error, undefined, `${name} without them`);
+    const { error, value } = schema.validate({
+      ...body,
+      eventId: "",
+      oppref: "",
+      obref: "",
+    });
+    assert.equal(error, undefined, `${name} with blanks`);
+    assert.equal(value.eventId, undefined, name);
+    assert.equal(value.oppref, undefined, name);
+  }
+});
+
+test("oversized attribution values are rejected", () => {
+  for (const [name, schema, body] of everyForm()) {
+    assert.ok(schema.validate({ ...body, eventId: "x".repeat(65) }).error, `${name} eventId`);
+    assert.ok(schema.validate({ ...body, oppref: "x".repeat(513) }).error, `${name} oppref`);
+    assert.ok(schema.validate({ ...body, obref: "x".repeat(129) }).error, `${name} obref`);
+    assert.ok(schema.validate({ ...body, adConsent: "maybe" }).error, `${name} adConsent`);
+  }
+});
+
+test("/career_contact does not take the ad attribution fields", () => {
+  assert.ok(
+    submitContactFormValidation.validate({ email: "a@b.com", ...attribution }).error,
+    "career applications aren't ad conversions"
   );
 });
 

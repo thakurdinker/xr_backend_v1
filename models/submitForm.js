@@ -46,6 +46,24 @@ const contactSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // Ad attribution sent by the website (see schemaValidation/submitForm.js).
+    // Kept with the lead so a later CRM stage (qualified, viewing booked) can
+    // still be reported to OpenAI against the original ad click.
+    eventId: {
+      type: String,
+      default: "",
+    },
+    oppref: {
+      type: String,
+      default: "",
+    },
+    obref: {
+      type: String,
+      default: "",
+    },
+    adConsent: {
+      type: Boolean,
+    },
   },
   {
     timestamps: true,
